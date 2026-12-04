@@ -45,7 +45,7 @@ The repo's own conventions win. Read the code around the change first, and follo
 
 ## Checks before reporting done
 
-Run these for the packages you touched, or the repo's own make targets if it has them:
+Run the commands from the bekal profile for the area you touched. Without a profile, use the repo's own make targets, or these for the packages you touched:
 
 ```sh
 gofmt -l .

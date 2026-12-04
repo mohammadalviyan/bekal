@@ -43,19 +43,45 @@ Everything in the plugin is namespaced: call skills and agents as
   in the main session, then reviews it. Team splits the issue across up to 3
   Sonnet implementers (`agents/implementer.md`), each with its own files and a
   call graph to build, compares the graph each one reports with the plan, then
-  reviews. Reviews run through `code-review`, at most twice, and only findings
-  with impact get applied. Changes stay uncommitted.
+  reviews. When the issue crosses a boundary (an API between backend and
+  frontend, a table, an event, a shared type), the orchestrator writes the
+  contract and runs its codegen first, and the implementers build both sides
+  against it. Reviews run through `code-review`, at most twice, and only
+  findings with impact get applied. Changes stay uncommitted.
 - **orchestrate-batch** `/bekal:orchestrate-batch <source and selection>`, for
   example `/bekal:orchestrate-batch gh issues labelled bug, top 5`. Works a
   queue of issues with at most 3 implementers and 1 review at once, 10 issues
   per run, and keeps a ledger under `.git` so a later run resumes. Add `commit`
   to commit each issue after its review.
+- **project-profile** `/bekal:project-profile [refresh]`. Finds the repo's
+  areas (one per `go.mod`, `package.json`, `pyproject.toml`, and so on), the
+  exact format, lint, typecheck, test, build, run, migrate, and codegen
+  commands for each, the API contracts, and which convention skill applies to
+  which folder. Saves it to `.git/bekal/profile.md` and rebuilds it when a
+  manifest changes. Both orchestrate skills load it first, so implementers get
+  real commands instead of guesses. Put corrections under `## Overrides`; they
+  survive rebuilds.
 - **code-review** `/bekal:code-review <fixed point>`. Reviews the diff since a
   commit, branch, or tag on two axes in parallel Sonnet subagents: repo
-  standards (plus a baseline of Fowler code smells) and the originating spec.
-- **go-conventions** Loaded on `.go` files. Errors, context, design,
-  concurrency, tests, and the checks to run before reporting done. The repo's
-  own conventions always win.
+  standards (plus the matching convention skills and a baseline of Fowler code
+  smells) and the originating spec, including whether both sides of a contract
+  match it.
+
+### Convention skills
+
+Each loads on matching files and is passed by name to implementers and
+reviewers. The repo's own conventions always win over them.
+
+- **go-conventions** Go: errors, context, design, concurrency, tests.
+- **ts-conventions** TypeScript, backend or frontend: no `any`, validation at
+  the edges, discriminated unions, async errors, money and dates.
+- **frontend-conventions** React, Vue, Svelte, Angular UI: data fetching,
+  loading, empty, and error states, forms, accessibility, effects, UI security.
+- **api-conventions** HTTP, gRPC, and GraphQL in any language: contract first,
+  backward compatibility, validation, per-resource authorization, error shape,
+  idempotency, pagination, transactions.
+- **sql-migrations** Migrations on live tables, constraints, indexes,
+  parameterized queries, N+1, row locks.
 - **bro** `/bekal:bro`. Restate the last message in plain language.
 - **unslop** Cut AI tells from writing. Loaded on every session and subagent by
   `hooks/hooks.json`, which runs `cat skills/unslop/SKILL.md`. Claude Code adds

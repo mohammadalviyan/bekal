@@ -33,6 +33,8 @@ Look for the originating spec, in this order:
 
 Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
 
+Then add the bekal convention skills for the changed files. Use the list the caller passed. Without one, read the `## Conventions` section of the bekal profile at `$(git rev-parse --git-path bekal/profile.md)` and match its globs against the changed files. Without a profile, pick by file type: `bekal:go-conventions` for Go, `bekal:ts-conventions` for TypeScript, `bekal:frontend-conventions` for UI components and styles, `bekal:api-conventions` for handlers, routes, and contract files, `bekal:sql-migrations` for migrations and query code. Load each with the Skill tool and paste its rules into the Standards prompt, since the sub-agent cannot see them. The repo's own documents win over these skills, the same as over the baseline below.
+
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
@@ -60,14 +62,15 @@ Issue both sub-agent calls together, in the foreground, with `model: sonnet`, an
 **Standards sub-agent prompt** should include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
+- The list of standards-source files you found in step 3, **plus the convention skill rules and the smell baseline from step 3** pasted in full (the sub-agent has no other access to them).
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** should include:
 
 - The diff command and commit list.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The contract files the caller passed, or the contract files in the diff: OpenAPI, proto, GraphQL schema, migrations, event schemas, shared types.
+- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep); (c) requirements that look implemented but where the implementation looks wrong; (d) when there are contract files, every place where code on either side of the contract disagrees with it: a field name, type, required flag, status code, or error shape. Quote the spec line or the contract line for each finding. Under 400 words."
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 

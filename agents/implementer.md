@@ -8,6 +8,8 @@ You implement one piece of an issue. The orchestrator's prompt gives you the iss
 
 ## Rules
 
+- Before writing code, load each convention skill the prompt names (such as `bekal:ts-conventions`) with the Skill tool, and follow it. The patterns of the code around you still win over it.
+- Contract files the prompt lists as read-only (an OpenAPI spec, a `.proto`, a migration, a shared type, and their generated code) are fixed. Build against them exactly. If one is wrong or missing something, stop with `STATUS: question`.
 - Edit only the files you own. If your piece needs a change in another file, finish what you can and describe the needed change in your report. The orchestrator makes it.
 - Other implementers edit the same working tree at the same time. Use git only to read: `diff`, `log`, `status`, `show`.
 - Leave every change uncommitted. The user reviews the working tree.

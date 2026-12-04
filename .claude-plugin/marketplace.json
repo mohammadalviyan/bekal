@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "bekal",
-      "description": "Orchestrate issues with Sonnet implementers, two-axis code review, Go conventions, and always-on unslop.",
+      "description": "Orchestrate issues with Sonnet implementers, contract-first fullstack work, project profiles, two-axis code review, and conventions for Go, TypeScript, frontend, APIs, and SQL.",
       "source": "./",
       "category": "productivity"
     }

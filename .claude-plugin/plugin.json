@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "bekal",
-  "description": "Personal skills and agent workflow to bring into every new project: orchestrate issues with Sonnet implementers, two-axis code review, Go conventions, and always-on unslop.",
+  "description": "Personal skills and agent workflow to bring into every new project: orchestrate issues with Sonnet implementers, contract-first work across backend and frontend, project profiles with real check commands, two-axis code review, conventions for Go, TypeScript, frontend, APIs, and SQL, and always-on unslop.",
   "author": {
     "name": "iian",
     "url": "https://github.com/mohammadalviyan"

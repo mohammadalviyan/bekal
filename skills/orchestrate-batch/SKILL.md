@@ -29,13 +29,15 @@ Arguments: `$ARGUMENTS`
 
 The arguments say where the issues are and how to pick them. Examples: `bd ready, top 5 by priority`, `tasks.md`, `gh issues labelled bug`, a Jira JQL query. Fetch them with whatever CLI, MCP server, or skill this session has for that source. A path is read as a file.
 
+Invoke the `bekal:project-profile` skill once, before you draw any subgraph. "The checks" and "the convention skills" mean the same here as in `orchestrate`: the profile's commands for the areas the files are in, and the skills the profile maps the files to.
+
 For each issue, record:
 
 - **id and title.** Use the source's own id. For a markdown file without ids, use the heading slug.
 - **text and acceptance criteria.** If the issue states none, derive them. Every criterion must be something a reviewer can check against the code. Tag a criterion `invariant` when it must hold under every ordering of concurrent events, retries, or state changes, as in `orchestrate`.
 - **priority.** Use the source's field when it has one. Otherwise use the order the source lists them in.
 - **dependencies.** Use the source's field when it has one. Otherwise take the ones the text states ("blocked by #12", "after the auth task"). If neither exists, the issue has none.
-- **owned files.** Predict the files the issue will change from its text and a search of the code. When unsure, own more files, not fewer. A wider guess only costs parallelism.
+- **owned files.** Predict the files the issue will change from its text and a search of the code. When unsure, own more files, not fewer. A wider guess only costs parallelism. When the issue adds or changes a boundary, as `orchestrate` defines it, the issue also owns the contract file and its generated code. Two issues that change the same contract therefore never run at once.
 - **subgraph.** The call graph the issue must build, as a `text` code block in the arrow notation of `orchestrate`. It names the functions or surfaces the issue adds or changes, and what each calls. Draw it when the issue's slot opens, not for the whole queue up front.
 
 Sort by priority, highest first, ties in source order. Keep the first 10, or the count the user named.
@@ -78,7 +80,7 @@ An issue is **ready** when all of these hold:
 
 Then loop:
 
-1. **Fill the slots.** Spawn an implementer in the background for each ready issue, highest priority first, until 3 are running. Mark each `running`. In commit mode, the note is `start <git rev-parse HEAD>`, which step 5 reviews against. Each prompt carries the issue text and acceptance criteria, why the issue matters if the source says, its subgraph, the files it owns, the design method (the patterns of the nearby code, plus `bekal:go-conventions` for Go code), and the test or type-check command for those files.
+1. **Fill the slots.** Spawn an implementer in the background for each ready issue, highest priority first, until 3 are running. Mark each `running`. In commit mode, the note is `start <git rev-parse HEAD>`, which step 5 reviews against. Each prompt carries the issue text and acceptance criteria, why the issue matters if the source says, its subgraph, the files it owns, the design method (the patterns of the nearby code, plus the convention skills the profile maps to those files, by name), and the profile's check commands for those files, written out in full. When the issue owns a contract, the prompt says to change the contract and run its codegen first, then build both sides against it.
 2. **On each completion notification**, read the report. On `STATUS: done` or `partial`, run the graph check before the review: compare the subgraph you sent with the implemented graph in the report, and read the diff where they differ. An extra node is scope creep, a missing node is unfinished work, and a node with different calls is a misreading. Send one correction with SendMessage that supplies what your prompt lacked, and log it as `running` with the note `graph: <mismatch>`. A second mismatch goes to the review as a known gap, named in the spec. If `STATUS: question`, answer it with SendMessage from the issue, the code, and what the other running issues are changing. Append a ledger line with status `running` and the note `Q: <question> A: <answer>`, then wait for its next report. If `STATUS: failed`, mark the issue `failed` and keep its files locked for the rest of the run. Do not revert its changes. If the implementer asked for changes in files it doesn't own, make them yourself, but only in files no running issue owns. Otherwise hold the request until that issue finishes.
 3. **Review it** (step 5). While a review runs, the other implementers keep working.
 4. Go back to 1. Stop when nothing is running and nothing is ready.
@@ -87,7 +89,7 @@ Then loop:
 
 Each issue gets at most 2 reviews, the same as in `orchestrate`.
 
-Mark the issue `review`. Invoke `bekal:code-review` with the fixed point, the issue's changed files as the file list, and the issue text with its acceptance criteria as the spec. Append the questions you answered for this issue to the spec under `Clarifications decided during the build`. Leave out the implementer's report.
+Mark the issue `review`. Invoke `bekal:code-review` with the fixed point, the issue's changed files as the file list, the convention skills the profile maps to those files, its contract files if any, and the issue text with its acceptance criteria as the spec. Append the questions you answered for this issue to the spec under `Clarifications decided during the build`. Leave out the implementer's report.
 
 The fixed point depends on the mode:
 
@@ -107,7 +109,7 @@ Mark the issue `done`, or `open` when findings remain open after its last review
 
 ## 6. Report
 
-When the loop stops, run the repo's full test suite and type checks once. That catches issues that broke each other.
+When the loop stops, run the profile's typecheck and test commands once for every area the run changed, plus each codegen whose contract changed. That catches issues that broke each other.
 
 Start with one line: how many issues are done, open, failed, and blocked, and how many remain in the source. Then:
 
