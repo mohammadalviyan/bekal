@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "bekal",
+  "description": "Personal Claude Code plugin marketplace.",
+  "owner": {
+    "name": "iian",
+    "url": "https://github.com/mohammadalviyan"
+  },
+  "plugins": [
+    {
+      "name": "bekal",
+      "description": "Orchestrate issues with Sonnet implementers, two-axis code review, Go conventions, and always-on unslop.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
